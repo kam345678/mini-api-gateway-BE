@@ -13,6 +13,8 @@ import { EventsGateway } from "../gateway/events.gateway";
  * ถ้าตรวจพบ pattern อันตราย -> บันทึก log (isBlocked: true) + broadcast
  * แล้ว return HTTP 400 ทันที โดยไม่ปล่อยผ่านไปยัง Controller
  */
+
+
 @Injectable()
 export class InjectionDetectionMiddleware implements NestMiddleware {
   constructor(
@@ -34,10 +36,17 @@ export class InjectionDetectionMiddleware implements NestMiddleware {
     // ตรวจพบ Injection -> mask ก่อนบันทึก (เผื่อมี field sensitive ปนอยู่) แล้วบล็อก
     const maskedBody = maskSensitiveData(req.body);
     const tag = resolveTag(req.originalUrl || req.path);
-    const clientIp =
+    
+    const detectIpSimulationHeader = {
+      isSimulated: req.headers["x-sim-mode"] === "true",
+      simIp: req.headers["x-sim-ip"] as string | undefined,
+    };
+
+    const detectedClientIp =
       (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
       req.ip ||
       "";
+    const clientIp = detectIpSimulationHeader.isSimulated && detectIpSimulationHeader.simIp ? detectIpSimulationHeader.simIp : detectedClientIp;
 
     const savedLog = await this.logsService.create({
       method: req.method,
@@ -50,6 +59,7 @@ export class InjectionDetectionMiddleware implements NestMiddleware {
       reasons: detection.reasons,
       maskedBody,
       ip: clientIp,
+      isSimulated: detectIpSimulationHeader.isSimulated,
     });
 
     this.eventsGateway.broadcastLog(savedLog);

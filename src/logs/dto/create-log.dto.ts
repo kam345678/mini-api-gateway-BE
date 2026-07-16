@@ -8,6 +8,23 @@ export class CreateLogDto {
   reasons!:ReasonDetail[];
   maskedBody!: Record<string, any>;
   ip!: string;
+  isSimulated!: boolean;
+
+  // ===== GeoIP =====
+
+  country?: string;
+
+  countryCode?: string;
+
+  city?: string;
+
+  latitude?: number;
+
+  longitude?: number;
+
+  isp?: string;
+
+  asn?: number;
   isBlocked!: boolean;
 }
 

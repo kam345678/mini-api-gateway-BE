@@ -1,5 +1,5 @@
-import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
+import { Document } from "mongoose";
 
 export type LogDocument = Log & Document;
 
@@ -17,7 +17,7 @@ export class ReasonDetail {
 
 export const ReasonDetailSchema = SchemaFactory.createForClass(ReasonDetail);
 
-@Schema({ timestamps: { createdAt: 'timestamp', updatedAt: false } })
+@Schema({ timestamps: { createdAt: "timestamp", updatedAt: false } })
 export class Log {
   @Prop({ required: true })
   method!: string;
@@ -25,7 +25,7 @@ export class Log {
   @Prop({ required: true })
   path!: string;
 
-  @Prop({ required: true, default: 'GENERAL' })
+  @Prop({ required: true, default: "GENERAL" })
   tag!: string;
 
   @Prop({ required: true, default: 200 })
@@ -45,16 +45,40 @@ export class Log {
 
   @Prop({
     required: false,
-    enum: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'],
+    enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
   })
-  severity?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  severity?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
   // เก็บเฉพาะ body ที่ผ่านการ Mask แล้วเท่านั้น
   @Prop({ type: Object, default: {} })
   maskedBody!: Record<string, any>;
 
-  @Prop({ default: '' })
+  @Prop({ default: "" })
   ip!: string;
+
+  @Prop({ default: false })
+  isSimulated!: boolean;
+
+  @Prop()
+  country?: string;
+
+  @Prop()
+  countryCode?: string;
+
+  @Prop()
+  city?: string;
+
+  @Prop()
+  latitude?: number;
+
+  @Prop()
+  longitude?: number;
+
+  @Prop()
+  isp?: string;
+
+  @Prop()
+  asn?: number;
 }
 
 export const LogSchema = SchemaFactory.createForClass(Log);

@@ -1,0 +1,56 @@
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from "@nestjs/common";
+import * as maxmind from "maxmind";
+import * as path from "path";
+
+export interface GeoIpResult {
+  country?: string;
+  countryCode?: string;
+  city?: string;
+  latitude?: number;
+  longitude?: number;
+  isp?: string;
+  asn?: number;
+}
+
+@Injectable()
+export class GeoIpService implements OnModuleInit {
+  private readonly logger = new Logger(GeoIpService.name);
+
+  private cityReader?: maxmind.Reader<any>;
+  private asnReader?: maxmind.Reader<any>;
+
+  async onModuleInit() {
+    this.cityReader = await maxmind.open(
+      path.join(process.cwd(), "geoip", "GeoLite2-City.mmdb"),
+    );
+
+    this.asnReader = await maxmind.open(
+      path.join(process.cwd(), "geoip", "GeoLite2-ASN.mmdb"),
+    );
+
+    this.logger.log("GeoIP database loaded");
+  }
+
+  lookup(ip: string): GeoIpResult {
+    if (!this.cityReader || !this.asnReader) {
+      return {};
+    }
+
+    const city = this.cityReader.get(ip) as any;
+    const asn = this.asnReader.get(ip) as any;
+
+    return {
+      country: city?.country?.names?.en,
+      countryCode: city?.country?.iso_code,
+      city: city?.city?.names?.en,
+      latitude: city?.location?.latitude,
+      longitude: city?.location?.longitude,
+      isp: asn?.autonomous_system_organization,
+      asn: asn?.autonomous_system_number,
+    };
+  }
+}

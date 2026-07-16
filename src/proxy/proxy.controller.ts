@@ -1,8 +1,8 @@
-import { All, Controller, Req, Res } from '@nestjs/common';
-import { Request, Response } from 'express';
-import { LogsService } from '../logs/logs.service';
-import { EventsGateway } from '../gateway/events.gateway';
-import { maskSensitiveData } from '../common/masking.util';
+import { All, Controller, Req, Res } from "@nestjs/common";
+import { Request, Response } from "express";
+import { LogsService } from "../logs/logs.service";
+import { EventsGateway } from "../gateway/events.gateway";
+import { maskSensitiveData } from "../common/masking.util";
 
 /**
  * Proxy / Inspector Controller
@@ -17,17 +17,28 @@ import { maskSensitiveData } from '../common/masking.util';
  * ยังไม่ได้ forward request จริงไปยังปลายทาง (ถ้าต้องการทำ Reverse Proxy
  * จริงในอนาคต ให้เพิ่ม HttpService เรียกปลายทางตรงนี้ต่อจาก save log)
  */
-@Controller('inspect')
+@Controller("inspect")
 export class ProxyController {
   constructor(
     private readonly logsService: LogsService,
     private readonly eventsGateway: EventsGateway,
   ) {}
 
-  @All('*')
+  @All("*")
   async handleRequest(@Req() req: Request, @Res() res: Response) {
-    const tag = (req as any).tag || 'GENERAL';
+    const tag = (req as any).tag || "GENERAL";
     const maskedBody = maskSensitiveData(req.body);
+
+    const isSimulated = req.headers["x-sim-mode"] === "true";
+    const simulatedIp = req.headers["x-sim-ip"] as string | undefined;
+
+    const detectedClientIp =
+      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
+      req.ip ||
+      "";
+
+    const clientIp =
+      isSimulated && simulatedIp ? simulatedIp : detectedClientIp;
 
     const savedLog = await this.logsService.create({
       method: req.method,
@@ -36,16 +47,17 @@ export class ProxyController {
       statusCode: 200,
       isBlocked: false,
       attackType: [],
-      reasons:[],
+      reasons: [],
       maskedBody,
-      ip: req.ip || '',
+      ip: clientIp,
+      isSimulated,
     });
 
     this.eventsGateway.broadcastLog(savedLog);
 
     res.status(200).json({
       success: true,
-      message: 'Request inspected and logged successfully',
+      message: "Request inspected and logged successfully",
       tag,
     });
   }

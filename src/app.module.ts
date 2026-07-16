@@ -10,7 +10,7 @@ import { MiddlewareModule } from './middleware/middleware.module';
 
 import { InjectionDetectionMiddleware } from './middleware/injection-detection.middleware';
 import { TaggingMiddleware } from './middleware/tagging.middleware';
-
+import { CommonModule } from "./common/common.module";
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -27,6 +27,7 @@ import { TaggingMiddleware } from './middleware/tagging.middleware';
     GatewayModule, //         ถูก match ก่อน route แบบ wildcard ของ ProxyController
     MiddlewareModule,
     ProxyModule,
+    CommonModule, // เพิ่ม CommonModule เพื่อให้ GeoIpService สามารถถูก inject ได้
   ],
 })
 export class AppModule implements NestModule {
