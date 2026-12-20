@@ -3,6 +3,8 @@ import { Request, Response } from "express";
 import { LogsService } from "../logs/logs.service";
 import { EventsGateway } from "../gateway/events.gateway";
 import { maskSensitiveData } from "../common/masking.util";
+import { GeoIpService } from "../common/geoip.service";
+import { resolveRequestIp } from "../common/sim-ip.util";
 
 /**
  * Proxy / Inspector Controller
@@ -22,6 +24,7 @@ export class ProxyController {
   constructor(
     private readonly logsService: LogsService,
     private readonly eventsGateway: EventsGateway,
+    private readonly geoIpService: GeoIpService,
   ) {}
 
   @All("*")
@@ -29,16 +32,10 @@ export class ProxyController {
     const tag = (req as any).tag || "GENERAL";
     const maskedBody = maskSensitiveData(req.body);
 
-    const isSimulated = req.headers["x-sim-mode"] === "true";
-    const simulatedIp = req.headers["x-sim-ip"] as string | undefined;
-
-    const detectedClientIp =
-      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-      req.ip ||
-      "";
-
-    const clientIp =
-      isSimulated && simulatedIp ? simulatedIp : detectedClientIp;
+    const { ip: clientIp, isSimulated } = await resolveRequestIp(
+      req,
+      this.geoIpService,
+    );
 
     const savedLog = await this.logsService.create({
       method: req.method,
@@ -59,6 +56,7 @@ export class ProxyController {
       success: true,
       message: "Request inspected and logged successfully",
       tag,
+      ...(isSimulated && { simulatedIp: clientIp }),
     });
   }
 }

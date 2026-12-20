@@ -5,6 +5,8 @@ import { maskSensitiveData } from "../common/masking.util";
 import { resolveTag } from "../common/tagging.util";
 import { LogsService } from "../logs/logs.service";
 import { EventsGateway } from "../gateway/events.gateway";
+import { GeoIpService } from "../common/geoip.service";
+import { resolveRequestIp } from "../common/sim-ip.util";
 
 /**
  * ด่านที่ 1: Injection Detection
@@ -20,6 +22,7 @@ export class InjectionDetectionMiddleware implements NestMiddleware {
   constructor(
     private readonly logsService: LogsService,
     private readonly eventsGateway: EventsGateway,
+    private readonly geoIpService: GeoIpService,
   ) {}
 
   async use(req: Request, res: Response, next: NextFunction) {
@@ -36,17 +39,10 @@ export class InjectionDetectionMiddleware implements NestMiddleware {
     // ตรวจพบ Injection -> mask ก่อนบันทึก (เผื่อมี field sensitive ปนอยู่) แล้วบล็อก
     const maskedBody = maskSensitiveData(req.body);
     const tag = resolveTag(req.originalUrl || req.path);
-    
-    const detectIpSimulationHeader = {
-      isSimulated: req.headers["x-sim-mode"] === "true",
-      simIp: req.headers["x-sim-ip"] as string | undefined,
-    };
-
-    const detectedClientIp =
-      (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-      req.ip ||
-      "";
-    const clientIp = detectIpSimulationHeader.isSimulated && detectIpSimulationHeader.simIp ? detectIpSimulationHeader.simIp : detectedClientIp;
+    const { ip: clientIp, isSimulated } = await resolveRequestIp(
+      req,
+      this.geoIpService,
+    );
 
     const savedLog = await this.logsService.create({
       method: req.method,
@@ -59,7 +55,7 @@ export class InjectionDetectionMiddleware implements NestMiddleware {
       reasons: detection.reasons,
       maskedBody,
       ip: clientIp,
-      isSimulated: detectIpSimulationHeader.isSimulated,
+      isSimulated,
     });
 
     this.eventsGateway.broadcastLog(savedLog);
@@ -68,6 +64,7 @@ export class InjectionDetectionMiddleware implements NestMiddleware {
       success: false,
       message: "Request blocked: potential injection pattern detected",
       attackType: detection.attackType,
+      ...(isSimulated && { simulatedIp: clientIp }),
     });
     // ไม่เรียก next() เพื่อหยุด request ไว้ตรงนี้
   }
