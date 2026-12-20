@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  Logger,
-  OnModuleInit,
-} from "@nestjs/common";
+import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import * as maxmind from "maxmind";
 import * as path from "path";
 
@@ -24,15 +20,16 @@ export class GeoIpService implements OnModuleInit {
   private asnReader?: maxmind.Reader<any>;
 
   async onModuleInit() {
-    this.cityReader = await maxmind.open(
-      path.join(process.cwd(), "geoip", "GeoLite2-City.mmdb"),
-    );
-
-    this.asnReader = await maxmind.open(
-      path.join(process.cwd(), "geoip", "GeoLite2-ASN.mmdb"),
-    );
-
-    this.logger.log("GeoIP database loaded");
+    const dir = path.join(process.cwd(), "geoip");
+    try {
+      this.cityReader = await maxmind.open(
+        path.join(dir, "GeoLite2-City.mmdb"),
+      );
+      this.asnReader = await maxmind.open(path.join(dir, "GeoLite2-ASN.mmdb"));
+      this.logger.log("GeoIP database loaded");
+    } catch (err) {
+      this.logger.warn(`GeoIP disabled: ${(err as Error).message}`);
+    }
   }
 
   lookup(ip: string): GeoIpResult {
