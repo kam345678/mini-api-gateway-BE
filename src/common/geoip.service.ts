@@ -25,21 +25,19 @@ export class GeoIpService implements OnModuleInit {
       this.cityReader = await maxmind.open(
         path.join(dir, "GeoLite2-City.mmdb"),
       );
-      this.asnReader = await maxmind.open(path.join(dir, "GeoLite2-ASN.mmdb"));
-      this.logger.log("GeoIP database loaded");
     } catch (err) {
-      this.logger.warn(`GeoIP disabled: ${(err as Error).message}`);
+      this.logger.warn(`GeoLite2-City not loaded: ${(err as Error).message}`);
+    }
+    try {
+      this.asnReader = await maxmind.open(path.join(dir, "GeoLite2-ASN.mmdb"));
+    } catch (err) {
+      this.logger.warn(`GeoLite2-ASN not loaded: ${(err as Error).message}`);
     }
   }
 
   lookup(ip: string): GeoIpResult {
-    if (!this.cityReader || !this.asnReader) {
-      return {};
-    }
-
-    const city = this.cityReader.get(ip) as any;
-    const asn = this.asnReader.get(ip) as any;
-
+    const city = this.cityReader?.get(ip) as any;
+    const asn = this.asnReader?.get(ip) as any;
     return {
       country: city?.country?.names?.en,
       countryCode: city?.country?.iso_code,
