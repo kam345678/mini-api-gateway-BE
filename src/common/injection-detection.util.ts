@@ -9,7 +9,7 @@
  * "select" หรือ "union" แบบปกติทั่วไปอาจถูกจับผิดได้)
  */
 
-import { ReasonDetail } from "src/logs/dto/create-log.dto";
+import { ReasonDetail } from "../logs/dto/create-log.dto";
 
 export interface DetectionResult {
   isMalicious: boolean;

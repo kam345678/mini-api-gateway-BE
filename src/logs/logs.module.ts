@@ -3,7 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Log, LogSchema } from './schemas/log.schema';
 import { LogsService } from './logs.service';
 import { LogsController } from './logs.controller';
-import { EventsGateway } from 'src/gateway/events.gateway';
+import { EventsGateway } from '../gateway/events.gateway';
 import { CommonModule } from '../common/common.module';
 
 @Module({

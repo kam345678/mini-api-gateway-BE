@@ -3,9 +3,9 @@ import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
 import { Log, LogDocument } from "./schemas/log.schema";
 import { CreateLogDto } from "./dto/create-log.dto";
-import { EventsGateway } from "src/gateway/events.gateway";
-import { GeoIpService } from "src/common/geoip.service";
-import { console } from "inspector/promises";
+import { EventsGateway } from "../gateway/events.gateway";
+import { GeoIpService } from "../common/geoip.service";
+
 
 @Injectable()
 export class LogsService {
